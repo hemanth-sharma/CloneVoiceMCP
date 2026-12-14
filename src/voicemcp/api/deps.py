@@ -12,6 +12,7 @@ from datetime import UTC, datetime
 from starlette.requests import Request
 
 from voicemcp.adapters.media.fake import FakeMediaProcessor
+from voicemcp.adapters.media.ffmpeg import FFmpegMediaProcessor
 from voicemcp.adapters.queue.inprocess import InProcessJobQueue
 from voicemcp.adapters.repo.memory_repo import (
     MemoryJobRepository,
@@ -20,6 +21,11 @@ from voicemcp.adapters.repo.memory_repo import (
 )
 from voicemcp.adapters.storage.local_fs import LocalAudioStore
 from voicemcp.adapters.tts.fake import FakeEngine
+from voicemcp.adapters.validation.composite import (
+    CompositeValidator,
+    DurationCheck,
+    SampleCheck,
+)
 from voicemcp.adapters.validation.fake import FakeValidator
 from voicemcp.api.metrics import Metrics
 from voicemcp.config import Settings
@@ -45,20 +51,63 @@ def build_engine(name: str) -> TTSEngine:
     raise ValueError(f"unknown engine {name!r}; real engines ship with the worker slice")
 
 
-def build_validator(name: str) -> SampleValidator:
+def build_validator(name: str, *, settings: Settings) -> SampleValidator:
     if name == "fake":
         return FakeValidator()
-    raise ValueError(
-        f"unknown validator {name!r}; the real pipeline ships in the media-and-validation slice"
-    )
+    if name == "auto":
+        return build_auto_validator(settings)
+    raise ValueError(f"unknown validator {name!r} (expected 'fake' or 'auto')")
 
 
-def build_media(name: str) -> MediaProcessor:
+def build_auto_validator(settings: Settings) -> SampleValidator:
+    """Best available checks: silero when torch is installed, energy VAD
+    otherwise; speaker check only when resemblyzer is importable."""
+    import logging
+
+    logger = logging.getLogger(__name__)
+    checks: list[SampleCheck] = [DurationCheck(settings.min_sample_seconds)]
+    try:
+        from voicemcp.adapters.validation.silero_vad import SileroSpeechPresenceCheck
+
+        checks.append(
+            SileroSpeechPresenceCheck(
+                min_speech_seconds=settings.min_speech_seconds,
+                speech_ratio_threshold=settings.speech_ratio_threshold,
+            )
+        )
+        logger.info("validation: silero VAD active")
+    except ImportError:
+        from voicemcp.adapters.validation.energy_vad import EnergySpeechPresenceCheck
+
+        checks.append(
+            EnergySpeechPresenceCheck(
+                min_speech_seconds=settings.min_speech_seconds,
+                speech_ratio_threshold=settings.speech_ratio_threshold,
+                speech_dbfs_threshold=settings.speech_dbfs_threshold,
+            )
+        )
+        logger.info("validation: energy VAD active (silero not installed)")
+    try:
+        from voicemcp.adapters.validation.resemblyzer_check import (
+            ResemblyzerSpeakerCheck,
+        )
+
+        checks.append(ResemblyzerSpeakerCheck(min_similarity=settings.speaker_similarity_threshold))
+        logger.info("validation: resemblyzer speaker check active")
+    except ImportError:
+        logger.warning(
+            "validation: speaker check skipped (resemblyzer not installed); "
+            "multi-speaker samples will not be caught"
+        )
+    return CompositeValidator(checks)
+
+
+def build_media(name: str, *, settings: Settings) -> MediaProcessor:
     if name == "fake":
         return FakeMediaProcessor()
-    raise ValueError(
-        f"unknown media processor {name!r}; ffmpeg ships in the media-and-validation slice"
-    )
+    if name == "ffmpeg":
+        return FFmpegMediaProcessor(timeout_s=settings.ffmpeg_timeout_seconds)
+    raise ValueError(f"unknown media processor {name!r} (expected 'fake' or 'ffmpeg')")
 
 
 @dataclass
@@ -93,8 +142,8 @@ def build_container(settings: Settings | None = None) -> Container:
     metrics = Metrics()
 
     engine = build_engine(settings.engine)
-    validator = build_validator(settings.validator)
-    media = build_media(settings.media_processor)
+    validator = build_validator(settings.validator, settings=settings)
+    media = build_media(settings.media_processor, settings=settings)
 
     clone_service = CloneService(
         profiles, jobs, queue, wall_clock, max_text_chars=settings.max_text_chars

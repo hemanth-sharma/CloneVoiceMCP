@@ -10,7 +10,14 @@ class Settings(BaseSettings):
 
     # sample handling
     sample_seconds: int = 20
+    min_sample_seconds: float = 1.0
     max_upload_mb: int = 25
+    # validation thresholds (tuned on the labeled clips, see benchmarks)
+    min_speech_seconds: float = 2.0
+    speech_ratio_threshold: float = 0.25
+    speech_dbfs_threshold: float = -45.0
+    speaker_similarity_threshold: float = 0.68
+    ffmpeg_timeout_seconds: float = 30.0
     # cloning
     max_text_chars: int = 2000
     synth_timeout_seconds: float = 120.0
@@ -27,7 +34,7 @@ class Settings(BaseSettings):
     # adapters: fake is the default everywhere so the system runs without
     # models; real implementations arrive in their own slices
     engine: str = "fake"  # fake | chatterbox
-    validator: str = "fake"  # fake | auto
+    validator: str = "fake"  # fake | auto (energy VAD, silero when installed)
     media_processor: str = "fake"  # fake | ffmpeg
     # api
     host: str = "127.0.0.1"
