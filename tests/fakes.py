@@ -1,7 +1,8 @@
-"""Shared test helpers: controllable clocks and small fake builders."""
+"""Shared test helpers: controllable clocks, fakes, synthetic media bytes."""
 
 from datetime import UTC, datetime, timedelta
 
+from voicemcp.adapters._synth import samples_to_wav_bytes, speech_samples
 from voicemcp.domain.models import VoiceProfile
 
 
@@ -40,3 +41,15 @@ def make_profile(*, active: bool = True, profile_id: str | None = None) -> Voice
         consent_confirmed=True,
         active=active,
     )
+
+
+def speech_wav_bytes(seconds: float = 3.0, seed: int = 7) -> bytes:
+    """A real WAV full of speech-like bursts - passes sniffing and the
+    energy VAD later."""
+    return samples_to_wav_bytes(speech_samples(seconds, seed))
+
+
+def silence_wav_bytes(seconds: float = 3.0) -> bytes:
+    from voicemcp.adapters._synth import silence_samples
+
+    return samples_to_wav_bytes(silence_samples(seconds))

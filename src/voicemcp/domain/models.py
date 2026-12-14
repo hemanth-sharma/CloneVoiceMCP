@@ -3,6 +3,7 @@
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from enum import StrEnum
+from pathlib import Path
 
 from voicemcp.domain.errors import ErrorCode
 
@@ -51,6 +52,14 @@ class CloneJob:
     error_message: str | None = None
     created_at: datetime = field(default_factory=utcnow)
     updated_at: datetime = field(default_factory=utcnow)
+
+
+@dataclass(slots=True)
+class SampleInfo:
+    """A materialized sample file and what the media adapter measured."""
+
+    path: Path
+    duration_s: float
 
 
 @dataclass(slots=True)
