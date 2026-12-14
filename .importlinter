@@ -1,0 +1,36 @@
+[importlinter]
+root_package = voicemcp
+
+[importlinter:contract:layers]
+name = Dependency direction points inward
+type = layers
+layers =
+    voicemcp.api | voicemcp.mcp_server | voicemcp.worker
+    voicemcp.bootstrap
+    voicemcp.adapters
+    voicemcp.services
+    voicemcp.ports
+    voicemcp.domain
+
+[importlinter:contract:domain-purity]
+name = Domain imports nothing from outer layers
+type = forbidden
+source_modules =
+    voicemcp.domain
+forbidden_modules =
+    voicemcp.adapters
+    voicemcp.services
+    voicemcp.api
+    voicemcp.mcp_server
+    voicemcp.worker
+
+[importlinter:contract:adapters-purity]
+name = Adapters depend on ports and domain only
+type = forbidden
+source_modules =
+    voicemcp.adapters
+forbidden_modules =
+    voicemcp.services
+    voicemcp.api
+    voicemcp.mcp_server
+    voicemcp.worker

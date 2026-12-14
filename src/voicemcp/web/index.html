@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>VoiceMCP</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <main class="card">
+    <header class="card-header">
+      <h1>VoiceMCP</h1>
+      <span id="api-status" class="status-dot" title="API status"></span>
+    </header>
+
+    <!-- Step 1: voice sample -->
+    <section class="step" aria-labelledby="step1-title">
+      <h2 id="step1-title"><span class="step-num">1</span> Voice sample</h2>
+
+      <div class="record-row">
+        <button id="record-btn" class="btn primary">Record</button>
+        <span id="record-countdown" class="countdown" aria-live="polite"></span>
+        <canvas id="bars" width="260" height="44" aria-hidden="true"></canvas>
+      </div>
+
+      <div class="divider">or</div>
+
+      <label class="file-label" for="file-input">Upload audio / video</label>
+      <input id="file-input" type="file" accept="audio/*,video/*" />
+
+      <label class="consent">
+        <input id="consent" type="checkbox" />
+        This is my voice, or I have the speaker's permission.
+      </label>
+
+      <button id="use-sample-btn" class="btn" disabled>Use this sample</button>
+
+      <div id="validation-result" class="result" aria-live="polite"></div>
+      <label class="toggle">
+        <input id="speak-errors" type="checkbox" checked />
+        Speak error explanations aloud
+      </label>
+    </section>
+
+    <!-- Step 2: text -->
+    <section class="step" aria-labelledby="step2-title">
+      <h2 id="step2-title"><span class="step-num">2</span> Text</h2>
+      <textarea id="text-input" rows="5" maxlength="2000"
+        placeholder="Paste the text to read in the cloned voice..."></textarea>
+      <div class="counter"><span id="char-count">0</span> / 2000</div>
+    </section>
+
+    <!-- Step 3: result -->
+    <section class="step" aria-labelledby="step3-title">
+      <h2 id="step3-title"><span class="step-num">3</span> Generate</h2>
+      <button id="generate-btn" class="btn primary" disabled>Generate speech</button>
+      <div id="job-progress" class="progress" aria-live="polite"></div>
+      <div id="player-box" class="player hidden">
+        <audio id="player" controls></audio>
+        <a id="download-link" class="btn small" download>Download</a>
+      </div>
+    </section>
+
+    <!-- MCP setup -->
+    <section class="step mcp" aria-labelledby="mcp-title">
+      <h2 id="mcp-title">Connect from Claude Desktop</h2>
+      <p class="note">
+        The MCP server runs on this machine over stdio, so playback works
+        locally. It needs the API running (<code>make run</code>).
+      </p>
+      <pre id="mcp-config">{
+  "mcpServers": {
+    "voicemcp": {
+      "command": ".venv/bin/python",
+      "args": ["-m", "voicemcp.mcp_server"]
+    }
+  }
+}</pre>
+      <button id="copy-config" class="btn small">Copy config</button>
+      <p class="note">Usage: "set my sample to recording.m4a", "read this
+        summary aloud in my voice", "play it".</p>
+    </section>
+
+    <footer class="foot">
+      <span id="request-id" class="rid"></span>
+      <a href="/docs" target="_blank" rel="noopener">API docs</a>
+    </footer>
+  </main>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

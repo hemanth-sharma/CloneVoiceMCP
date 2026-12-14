@@ -1,0 +1,21 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+data/
+models/
+*.log
+.env
+.DS_Store
+.idea/
+.vscode/
+# Generated media files are rebuilt by gen_fixtures.py
+/tests/fixtures/audio/
