@@ -170,3 +170,28 @@ def _wav() -> bytes:
     from tests.fakes import speech_wav_bytes
 
     return speech_wav_bytes(3.0)
+
+
+def test_rate_limit_429_per_client(tmp_path) -> None:
+    from fastapi.testclient import TestClient as _TC
+
+    container = build_container(
+        Settings(
+            data_dir=tmp_path / "data",
+            rate_limit_per_minute=2,
+            inline_worker=False,
+            cors_origins=[],
+        )
+    )
+    client = _TC(create_app(container))
+    client.post(
+        "/v1/profiles",
+        files={"file": ("s.wav", _wav(), "audio/wav")},
+        data={"consent": "true"},
+    )
+    assert client.post("/v1/clones", json={"text": "one"}).status_code == 202
+    assert client.post("/v1/clones", json={"text": "two"}).status_code == 202
+    third = client.post("/v1/clones", json={"text": "three"})
+    assert third.status_code == 429
+    assert third.json()["error"]["code"] == "RATE_LIMITED"
+    assert int(third.headers["Retry-After"]) > 0

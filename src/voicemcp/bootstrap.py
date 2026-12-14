@@ -14,6 +14,7 @@ from voicemcp.adapters.media.fake import FakeMediaProcessor
 from voicemcp.adapters.media.ffmpeg import FFmpegMediaProcessor
 from voicemcp.adapters.queue.inprocess import InProcessJobQueue
 from voicemcp.adapters.queue.redis_queue import RedisJobQueue
+from voicemcp.adapters.ratelimit.memory_bucket import TokenBucketRateLimiter
 from voicemcp.adapters.repo.memory_repo import (
     MemoryJobRepository,
     MemoryMetaStore,
@@ -37,10 +38,12 @@ from voicemcp.config import Settings
 from voicemcp.metrics import Metrics
 from voicemcp.ports.media import MediaProcessor
 from voicemcp.ports.queue import JobQueue
+from voicemcp.ports.ratelimit import NoopRateLimiter, RateLimiter
 from voicemcp.ports.repo import JobRepository, MetaStore, ProfileRepository
 from voicemcp.ports.storage import AudioStore
 from voicemcp.ports.tts import TTSEngine
 from voicemcp.ports.validation import SampleValidator
+from voicemcp.services.cleanup_service import CleanupService
 from voicemcp.services.clone_service import CloneService
 from voicemcp.services.job_runner import JobRunner
 from voicemcp.services.playback_service import PlaybackService
@@ -131,11 +134,10 @@ def build_repo(
         return MemoryProfileRepository(), MemoryJobRepository(), MemoryMetaStore()
     if name == "sqlite":
         db_path = settings.data_dir / "voicemcp.db"
-        return (
-            SqliteProfileRepository(db_path),
-            SqliteJobRepository(db_path),
-            SqliteMetaStore(db_path),
-        )
+        profiles_repo: ProfileRepository = SqliteProfileRepository(db_path)
+        jobs_repo: JobRepository = SqliteJobRepository(db_path)
+        meta_repo: MetaStore = SqliteMetaStore(db_path)
+        return profiles_repo, jobs_repo, meta_repo
     raise ValueError(f"unknown repo {name!r} (expected 'sqlite' or 'memory')")
 
 
@@ -143,6 +145,12 @@ def build_queue(settings: Settings) -> JobQueue:
     if settings.redis_url:
         return RedisJobQueue(settings.redis_url, max_size=settings.queue_size)
     return InProcessJobQueue(max_size=settings.queue_size)
+
+
+def build_rate_limiter(settings: Settings) -> RateLimiter:
+    if settings.rate_limit_per_minute <= 0:
+        return NoopRateLimiter()
+    return TokenBucketRateLimiter(settings.rate_limit_per_minute)
 
 
 @dataclass
@@ -157,6 +165,8 @@ class Container:
     validator: SampleValidator
     media: MediaProcessor
     metrics: Metrics
+    rate_limiter: RateLimiter
+    cleanup: CleanupService
     clone_service: CloneService
     profile_service: ProfileService
     playback: PlaybackService
@@ -203,6 +213,7 @@ def build_container(settings: Settings | None = None) -> Container:
         synth_timeout_s=settings.synth_timeout_seconds,
         max_attempts=settings.max_attempts,
         backoff_base_s=settings.backoff_base_seconds,
+        metrics=metrics,
     )
     return Container(
         settings=settings,
@@ -215,6 +226,14 @@ def build_container(settings: Settings | None = None) -> Container:
         validator=validator,
         media=media,
         metrics=metrics,
+        rate_limiter=build_rate_limiter(settings),
+        cleanup=CleanupService(
+            jobs,
+            profiles,
+            store,
+            wall_clock,
+            ttl_s=settings.ttl_days * 86400,
+        ),
         clone_service=clone_service,
         profile_service=profile_service,
         playback=playback,

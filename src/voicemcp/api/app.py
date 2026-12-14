@@ -38,6 +38,23 @@ def create_app(container: Container | None = None, settings: Settings | None = N
                 "pick up jobs. Set VOICEMCP_REDIS_URL or enable the "
                 "inline worker."
             )
+
+        cleanup_thread: threading.Thread | None = None
+        if s.ttl_days > 0:
+
+            def cleanup_loop() -> None:
+                while not container.stop_event.is_set():
+                    try:
+                        container.cleanup.run_once()
+                    except Exception:
+                        logger.exception("cleanup failed")
+                    container.stop_event.wait(s.cleanup_interval_seconds)
+
+            container.stop_event.clear()
+            cleanup_thread = threading.Thread(target=cleanup_loop, name="ttl-cleanup", daemon=True)
+            cleanup_thread.start()
+            logger.info("ttl cleanup started")
+
         if s.inline_worker:
             container.stop_event.clear()
             thread = threading.Thread(
@@ -61,6 +78,8 @@ def create_app(container: Container | None = None, settings: Settings | None = N
             container.stop_event.set()
             if container.worker_thread is not None:
                 container.worker_thread.join(timeout=5)
+            if cleanup_thread is not None:
+                cleanup_thread.join(timeout=5)
 
     app = FastAPI(
         title="VoiceMCP",
@@ -69,7 +88,7 @@ def create_app(container: Container | None = None, settings: Settings | None = N
         lifespan=lifespan,
     )
     app.state.container = container
-    install_error_handlers(app, s)
+    install_error_handlers(app, s, container.metrics)
     app.add_middleware(RequestIdMiddleware, metrics=container.metrics)
     if s.cors_origins:
         app.add_middleware(

@@ -16,6 +16,10 @@ class ProfileRepository(Protocol):
 
     def delete(self, profile_id: str) -> VoiceProfile | None: ...
 
+    def find_older_than(self, cutoff_iso: str) -> list[VoiceProfile]:
+        """Profiles created before the cutoff (TTL cleanup)."""
+        ...
+
 
 class JobRepository(Protocol):
     def add(self, job: CloneJob) -> None: ...
@@ -29,6 +33,10 @@ class JobRepository(Protocol):
     def find_by_idempotency_key(self, key: str) -> CloneJob | None: ...
 
     def delete(self, job_id: str) -> None: ...
+
+    def find_purgeable(self, cutoff_iso: str) -> list[CloneJob]:
+        """Terminal jobs holding audio older than the cutoff (TTL cleanup)."""
+        ...
 
 
 class MetaStore(Protocol):

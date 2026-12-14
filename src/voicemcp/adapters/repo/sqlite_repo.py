@@ -104,6 +104,14 @@ class SqliteProfileRepository(_SqliteBase):
             self._conn().commit()
         return profile
 
+    def find_older_than(self, cutoff_iso: str) -> list[VoiceProfile]:
+        rows = (
+            self._conn()
+            .execute("SELECT * FROM profiles WHERE created_at < ?", (cutoff_iso,))
+            .fetchall()
+        )
+        return [self._to_profile(row) for row in rows]
+
     @staticmethod
     def _to_profile(row: sqlite3.Row) -> VoiceProfile:
         from datetime import datetime

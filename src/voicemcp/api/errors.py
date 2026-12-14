@@ -9,6 +9,7 @@ from fastapi.responses import JSONResponse
 from voicemcp.config import Settings
 from voicemcp.domain.errors import DomainError, ErrorCode
 from voicemcp.logging import request_id_var
+from voicemcp.metrics import Metrics
 
 logger = logging.getLogger(__name__)
 
@@ -24,13 +25,15 @@ def _envelope(code: str, message: str, request_id: str | None, spoken: str | Non
     return {"error": error}
 
 
-def install_error_handlers(app: FastAPI, settings: Settings) -> None:
+def install_error_handlers(app: FastAPI, settings: Settings, metrics: Metrics) -> None:
     @app.exception_handler(DomainError)
     async def handle_domain_error(request: Request, exc: DomainError) -> JSONResponse:
         rid = getattr(request.state, "request_id", None) or request_id_var.get()
         headers = {}
         if exc.code in _RETRY_AFTER_CODES:
             headers["Retry-After"] = str(settings.retry_after_seconds)
+        if exc.http_status >= 400:
+            metrics.inc("voicemcp_rejections_total", code=exc.code.value)
         if exc.http_status >= 500:
             logger.error("domain error", extra={"code": exc.code.value})
         return JSONResponse(

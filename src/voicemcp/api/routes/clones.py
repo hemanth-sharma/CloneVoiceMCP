@@ -2,12 +2,12 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Header, Response
+from fastapi import APIRouter, Depends, Header, Request, Response
 
 from voicemcp.api.deps import Container, get_container
 from voicemcp.api.presenters import job_out
 from voicemcp.api.schemas import CloneIn, JobOut, SubmitOut
-from voicemcp.domain.errors import JobNotFoundError
+from voicemcp.domain.errors import JobNotFoundError, RateLimitedError
 
 router = APIRouter(prefix="/v1", tags=["clones"])
 
@@ -19,9 +19,15 @@ IdempotencyKey = Annotated[str | None, Header(alias="Idempotency-Key")]
 def submit_clone(
     body: CloneIn,
     response: Response,
+    request: Request,
     container: ContainerDep,
     idempotency_key: IdempotencyKey = None,
 ) -> SubmitOut:
+    # token bucket per client IP; the queue's own bound is the backstop
+    client_ip = request.client.host if request.client else "unknown"
+    if not container.rate_limiter.acquire(client_ip):
+        raise RateLimitedError("too many submissions; retry shortly")
+
     result = container.clone_service.submit(body.text, idempotency_key=idempotency_key)
     # a replay already exists; 200 instead of 202 signals "nothing new"
     if result.replayed:

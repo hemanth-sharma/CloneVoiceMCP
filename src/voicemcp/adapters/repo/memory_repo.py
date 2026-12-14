@@ -7,6 +7,7 @@ that (worker slice).
 import threading
 
 from voicemcp.domain.models import CloneJob, VoiceProfile
+from voicemcp.domain.state import TERMINAL_STATUSES as TERMINAL
 
 
 class MemoryProfileRepository:
@@ -40,6 +41,14 @@ class MemoryProfileRepository:
         with self._lock:
             return self._profiles.pop(profile_id, None)
 
+    def find_older_than(self, cutoff_iso: str) -> list[VoiceProfile]:
+        with self._lock:
+            return [
+                profile
+                for profile in self._profiles.values()
+                if profile.created_at.isoformat() < cutoff_iso
+            ]
+
 
 class MemoryJobRepository:
     def __init__(self) -> None:
@@ -68,6 +77,16 @@ class MemoryJobRepository:
     def delete(self, job_id: str) -> None:
         with self._lock:
             self._jobs.pop(job_id, None)
+
+    def find_purgeable(self, cutoff_iso: str) -> list[CloneJob]:
+        with self._lock:
+            return [
+                job
+                for job in self._jobs.values()
+                if job.audio_id
+                and job.status in TERMINAL
+                and job.updated_at.isoformat() < cutoff_iso
+            ]
 
 
 class MemoryMetaStore:

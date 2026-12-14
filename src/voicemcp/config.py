@@ -43,7 +43,7 @@ class Settings(BaseSettings):
     port: int = 8000
     cors_origins: list[str] = []
     log_level: str = "INFO"
-    rate_limit_per_minute: int = 0  # 0 disables, wired in the hardening slice
+    rate_limit_per_minute: int = 60  # 0 disables; token bucket per client IP
     # mcp server
     mcp_api_url: str = "http://127.0.0.1:8000"
     mcp_poll_timeout_s: float = 120.0

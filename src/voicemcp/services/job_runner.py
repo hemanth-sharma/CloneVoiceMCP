@@ -7,6 +7,7 @@ the job goes FAILED - the poor man's dead-letter state.
 """
 
 import logging
+import time
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
@@ -15,6 +16,7 @@ from pathlib import Path
 from voicemcp.domain.errors import EngineError
 from voicemcp.domain.models import AudioClip, CloneJob, JobStatus
 from voicemcp.domain.state import transition
+from voicemcp.metrics import Metrics
 from voicemcp.ports.queue import JobQueue
 from voicemcp.ports.repo import JobRepository, MetaStore, ProfileRepository
 from voicemcp.ports.storage import AudioStore
@@ -40,6 +42,7 @@ class JobRunner:
         synth_timeout_s: float,
         max_attempts: int = 3,
         backoff_base_s: float = 2.0,
+        metrics: Metrics | None = None,
     ) -> None:
         self._jobs = jobs
         self._profiles = profiles
@@ -52,6 +55,8 @@ class JobRunner:
         # public: tests tweak the retry policy without rebuilding
         self.max_attempts = max_attempts
         self.backoff_base_s = backoff_base_s
+        self._metrics = metrics
+        self._started_at: dict[str, float] = {}
 
     def process_one(self, job_id: str) -> bool:
         """Run one queued job. Returns False if there was nothing to do."""
@@ -69,6 +74,8 @@ class JobRunner:
 
         transition(job, JobStatus.RUNNING)
         job.attempts += 1
+        if self._metrics is not None:
+            self._started_at[job.id] = time.monotonic()
         self._save(job)
 
         try:
@@ -118,6 +125,11 @@ class JobRunner:
     def _save(self, job: CloneJob) -> None:
         job.updated_at = self._clock()
         self._jobs.save(job)
+        if self._metrics is not None:
+            self._metrics.inc("voicemcp_jobs_total", status=job.status.value)
+            started = self._started_at.pop(job.id, None)
+            if started is not None:
+                self._metrics.observe("voicemcp_job_duration_seconds", time.monotonic() - started)
         logger.info(
             "job updated",
             extra={"job_id": job.id, "status": job.status.value},
