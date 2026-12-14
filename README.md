@@ -4,11 +4,7 @@ Clone a voice from a short audio sample and speak any text in it - from a
 web page, a REST API, or Claude Desktop through MCP
 (`set_audio_sample`, `clone`, `play`).
 
-Built as a portfolio project to demonstrate backend system design, clean
-code, testing and practical AI engineering: async job pipeline with
-idempotency and lease-based crash recovery, bounded-queue backpressure,
-ports-and-adapters architecture, a real MCP server, and measured
-benchmarks.
+Built for my own local setup, structured like a production service: a ports-and-adapters core that decouples the API and MCP server from heavy ML models, backed by an async job pipeline (idempotency, lease-based crash recovery, bounded-queue backpressure) and reproducible benchmarks.
 
 ## Quickstart
 
