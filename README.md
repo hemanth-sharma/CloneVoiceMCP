@@ -9,7 +9,7 @@ code, testing and practical AI engineering: async job pipeline with
 idempotency and lease-based crash recovery, bounded-queue backpressure,
 ports-and-adapters architecture, a real MCP server, and measured
 benchmarks.
-
+ 
 ## Quickstart
 
 The core runs with a fake TTS engine and an energy VAD - no torch, no
