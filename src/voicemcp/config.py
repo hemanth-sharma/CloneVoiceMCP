@@ -44,6 +44,10 @@ class Settings(BaseSettings):
     cors_origins: list[str] = []
     log_level: str = "INFO"
     rate_limit_per_minute: int = 0  # 0 disables, wired in the hardening slice
+    # mcp server
+    mcp_api_url: str = "http://127.0.0.1:8000"
+    mcp_poll_timeout_s: float = 120.0
+    mcp_state_path: Path | None = None  # default: ~/.voicemcp/state.json
     # worker
     inline_worker: bool = True  # dev convenience; compose runs a separate one
     worker_poll_seconds: float = 0.2
