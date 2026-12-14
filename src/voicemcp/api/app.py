@@ -10,13 +10,14 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 import voicemcp
-from voicemcp.api.deps import Container, build_container
+from voicemcp.api.deps import Container
 from voicemcp.api.errors import install_error_handlers
 from voicemcp.api.middleware import RequestIdMiddleware
 from voicemcp.api.routes import audio, clones, health, profiles
+from voicemcp.bootstrap import build_container
 from voicemcp.config import Settings
 from voicemcp.logging import get_logger
-from voicemcp.worker.loop import run_inline
+from voicemcp.services.job_worker import run_worker_loop
 
 logger = get_logger("voicemcp.app")
 
@@ -29,11 +30,24 @@ def create_app(container: Container | None = None, settings: Settings | None = N
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+        if not s.inline_worker and not s.redis_url:
+            # the in-process queue lives inside this process; a separate
+            # worker would never see its jobs
+            logger.warning(
+                "inline_worker=false without redis_url: no process will "
+                "pick up jobs. Set VOICEMCP_REDIS_URL or enable the "
+                "inline worker."
+            )
         if s.inline_worker:
             container.stop_event.clear()
             thread = threading.Thread(
-                target=run_inline,
-                args=(container.runner, container.queue, container.stop_event),
+                target=run_worker_loop,
+                args=(
+                    container.runner,
+                    container.queue,
+                    container.jobs,
+                    container.stop_event,
+                ),
                 kwargs={"lease_s": s.lease_seconds, "poll_s": s.worker_poll_seconds},
                 name="inline-worker",
                 daemon=True,

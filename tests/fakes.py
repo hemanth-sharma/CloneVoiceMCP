@@ -32,10 +32,15 @@ class FakeMonotonic:
         self._now += seconds
 
 
-def make_profile(*, active: bool = True, profile_id: str | None = None) -> VoiceProfile:
+def make_profile(
+    *,
+    active: bool = True,
+    profile_id: str | None = None,
+    sample_key: str = "00000000000000000000000000000000.wav",
+) -> VoiceProfile:
     return VoiceProfile(
         id=profile_id or "prof123",
-        sample_key="00000000000000000000000000000000.wav",
+        sample_key=sample_key,
         sample_duration_s=20.0,
         created_at=datetime(2026, 1, 1, tzinfo=UTC),
         consent_confirmed=True,

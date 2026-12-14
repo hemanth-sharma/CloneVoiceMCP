@@ -96,7 +96,9 @@ class ProfileService:
         )
         self._profiles.add(profile)
         self._profiles.set_active(profile.id)
-        return profile
+        # re-read: sqlite repos copy rows, so the local object may not
+        # reflect the activation
+        return self._profiles.get(profile.id) or profile
 
     def get_active(self) -> VoiceProfile:
         profile = self._profiles.get_active()

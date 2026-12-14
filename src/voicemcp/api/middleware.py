@@ -9,8 +9,8 @@ from starlette.requests import Request
 from starlette.responses import Response
 from starlette.types import ASGIApp
 
-from voicemcp.api.metrics import Metrics
 from voicemcp.logging import get_logger, request_id_var
+from voicemcp.metrics import Metrics
 
 logger = get_logger("voicemcp.http")
 

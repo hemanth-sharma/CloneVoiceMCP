@@ -33,9 +33,11 @@ class Settings(BaseSettings):
     cleanup_interval_seconds: float = 600.0
     # adapters: fake is the default everywhere so the system runs without
     # models; real implementations arrive in their own slices
-    engine: str = "fake"  # fake | chatterbox
+    engine: str = "fake"  # fake | chatterbox (needs the [tts] extra)
     validator: str = "fake"  # fake | auto (energy VAD, silero when installed)
     media_processor: str = "fake"  # fake | ffmpeg
+    repo: str = "sqlite"  # sqlite | memory
+    redis_url: str | None = None  # set to swap the queue port to redis
     # api
     host: str = "127.0.0.1"
     port: int = 8000

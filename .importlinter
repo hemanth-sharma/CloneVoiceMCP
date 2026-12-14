@@ -5,8 +5,8 @@ root_package = voicemcp
 name = Dependency direction points inward
 type = layers
 layers =
-    voicemcp.api | voicemcp.mcp_server
-    voicemcp.worker
+    voicemcp.api | voicemcp.mcp_server | voicemcp.worker
+    voicemcp.bootstrap
     voicemcp.adapters
     voicemcp.services
     voicemcp.ports

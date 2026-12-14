@@ -130,6 +130,7 @@ def test_failed_job_reports_engine_error(client, add_profile, container) -> None
 
     add_profile()
     container.runner.engine = ExplodingEngine()
+    container.runner.max_attempts = 1  # no retries: fail immediately
     submitted = client.post("/v1/clones", json={"text": "boom"})
     job_id = submitted.json()["job_id"]
     container.runner.process_one(job_id)
