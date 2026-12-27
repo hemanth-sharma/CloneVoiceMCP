@@ -6,6 +6,8 @@ web page, a REST API, or Claude Desktop through MCP
 
 Built for my own local setup, structured like a production service: a ports-and-adapters core that decouples the API and MCP server from heavy ML models, backed by an async job pipeline (idempotency, lease-based crash recovery, bounded-queue backpressure) and reproducible benchmarks.
 
+<!-- demo GIF / screenshots -->
+
 ## Quickstart
 
 The core runs with a fake TTS engine and an energy VAD - no torch, no
@@ -17,6 +19,7 @@ make setup     # venv + editable install with dev tools
 make run       # uvicorn on 127.0.0.1:8000, web UI at /
 make test      # fast suite (no models, no network)
 make lint type # ruff + import contracts + mypy strict
+
 ```
 
 With real adapters (ffmpeg present):
@@ -24,9 +27,15 @@ With real adapters (ffmpeg present):
 ```bash
 VOICEMCP_MEDIA_PROCESSOR=ffmpeg VOICEMCP_VALIDATOR=auto make run
 ```
-
+With real voice cloning on CPU (pocket-tts, ~225 MB weights — requires accepting terms for kyutai/pocket-tts on Hugging Face and logging in with a Read token via uv run hf auth login):
 With a real model (CPU works, GPU is faster - needs `pip install '.[tts]'`):
 
+```bash
+uv sync --extra pocket
+VOICEMCP_MEDIA_PROCESSOR=ffmpeg VOICEMCP_VALIDATOR=auto \
+VOICEMCP_ENGINE=pocket make run
+```
+With Chatterbox (best on GPU — heavy ~3.2 GB weights, needs uv sync --extra tts):
 ```bash
 VOICEMCP_MEDIA_PROCESSOR=ffmpeg VOICEMCP_VALIDATOR=auto \
 VOICEMCP_ENGINE=chatterbox make run
@@ -85,6 +94,7 @@ The MCP server runs locally over stdio and calls the same REST API
   }
 }
 ```
+(On Windows, use ".venv\\Scripts\\python.exe" for command.)
 
 Then: "set my sample to recording.m4a", "read this summary aloud in my
 voice", "play it". Playback works because everything runs on your
@@ -125,7 +135,6 @@ model and its gaps are written down in `docs/threat-model.md`.
 
 - Server-sent events for job progress (polling suffices for MVP)
 - Watermarking / spoken-disclosure prefix on generated audio
-- Second engine comparison (OpenVoice) - port is ready
 - Public demo deployment with auth and quotas
 - Postgres / S3 adapters behind the existing ports
 
@@ -136,7 +145,7 @@ src/voicemcp/
   domain/       entities, state machine, errors (no I/O)
   ports/        Protocols: media, validation, tts, storage, queue, repo
   services/     use cases: profile, clone, job runner, worker loop, cleanup
-  adapters/     ffmpeg, energy VAD / silero / resemblyzer, chatterbox,
+  adapters/     ffmpeg, energy VAD / silero / resemblyzer, pocket_tts, chatterbox,
                 local fs, sqlite / memory repos, queues, rate limiter
   api/          FastAPI app, routes, schemas, error envelope, metrics
   mcp_server/   stdio MCP server (thin tools over the REST API)
