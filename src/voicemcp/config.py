@@ -33,7 +33,7 @@ class Settings(BaseSettings):
     cleanup_interval_seconds: float = 600.0
     # adapters: fake is the default everywhere so the system runs without
     # models; real implementations arrive in their own slices
-    engine: str = "fake"  # fake | chatterbox (needs the [tts] extra)
+    engine: str = "fake"  # fake | pocket | chatterbox (needs the [tts] extra)
     validator: str = "fake"  # fake | auto (energy VAD, silero when installed)
     media_processor: str = "fake"  # fake | ffmpeg
     repo: str = "sqlite"  # sqlite | memory

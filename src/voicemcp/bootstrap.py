@@ -28,6 +28,7 @@ from voicemcp.adapters.repo.sqlite_repo import (
 from voicemcp.adapters.storage.local_fs import LocalAudioStore
 from voicemcp.adapters.tts.chatterbox import ChatterboxEngine
 from voicemcp.adapters.tts.fake import FakeEngine
+from voicemcp.adapters.tts.pocket_tts import PocketTtsEngine
 from voicemcp.adapters.validation.composite import (
     CompositeValidator,
     DurationCheck,
@@ -57,6 +58,14 @@ def wall_clock() -> datetime:
 def build_engine(name: str) -> TTSEngine:
     if name == "fake":
         return FakeEngine()
+    if name == "pocket":
+        try:
+            import pocket_tts  # noqa: F401
+        except ImportError as exc:
+            raise ValueError(
+                "engine 'pocket' needs the [pocket] extra: uv sync --extra pocket"
+            ) from exc
+        return PocketTtsEngine()
     if name == "chatterbox":
         try:
             import chatterbox  # noqa: F401
@@ -65,7 +74,7 @@ def build_engine(name: str) -> TTSEngine:
                 "engine 'chatterbox' needs the [tts] extra: pip install 'voicemcp[tts]'"
             ) from exc
         return ChatterboxEngine()
-    raise ValueError(f"unknown engine {name!r} (expected 'fake' or 'chatterbox')")
+    raise ValueError(f"unknown engine {name!r} (expected 'fake', 'pocket', or 'chatterbox')")
 
 
 def build_validator(name: str, *, settings: Settings) -> SampleValidator:
