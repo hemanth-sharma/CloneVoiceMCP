@@ -1,29 +1,55 @@
+USE_UV ?= 1
 BIN ?= .venv/bin
 PYTHON ?= $(BIN)/python
+
+EMPTY :=
+SPACE := $(EMPTY) $(EMPTY)
+
+ifeq ($(USE_UV),1)
+	EXEC := uv run$(SPACE)
+else
+	EXEC := $(BIN)/
+endif
 
 .PHONY: setup test test-all lint fmt type run worker mcp up clean
 
 setup:
+ifeq ($(USE_UV),1)
+	uv sync --all-extras
+else
 	python3 -m venv .venv
 	$(BIN)/pip install -e ".[dev]"
+endif
+
+run:
+	$(EXEC)python -m voicemcp.api
+
+worker:
+	$(EXEC)python -m voicemcp.worker
+
+mcp:
+	$(EXEC)python -m voicemcp.mcp_server
+
+up:
+	docker compose up --build
 
 test:
-	$(BIN)/pytest
+	$(EXEC)pytest
 
 test-all:
-	$(BIN)/pytest -m ""
+	$(EXEC)pytest -m ""
 
 lint:
-	$(BIN)/ruff check src tests
-	$(BIN)/ruff format --check src tests
-	$(BIN)/lint-imports
+	$(EXEC)ruff check src tests
+	$(EXEC)ruff format --check src tests
+	$(EXEC)lint-imports
 
 fmt:
-	$(BIN)/ruff format src tests
-	$(BIN)/ruff check --fix src tests
+	$(EXEC)ruff format src tests
+	$(EXEC)ruff check --fix src tests
 
 type:
-	$(BIN)/mypy
+	$(EXEC)mypy
 
 clean:
 	rm -rf .pytest_cache .mypy_cache .ruff_cache dist build *.egg-info

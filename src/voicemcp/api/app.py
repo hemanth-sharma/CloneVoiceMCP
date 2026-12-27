@@ -108,3 +108,6 @@ def create_app(container: Container | None = None, settings: Settings | None = N
         app.mount("/", StaticFiles(directory=WEB_DIR, html=True), name="web")
 
     return app
+
+
+# app = create_app()

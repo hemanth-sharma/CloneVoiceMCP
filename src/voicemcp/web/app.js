@@ -9,9 +9,15 @@ const $ = (id) => document.getElementById(id);
 const els = {
   apiStatus: $("api-status"),
   recordBtn: $("record-btn"),
+  quickPlayBtn: $("quick-play-btn"),
   countdown: $("record-countdown"),
   bars: $("bars"),
   fileInput: $("file-input"),
+  samplePreview: $("sample-preview"),
+  sampleSource: $("sample-source"),
+  sampleName: $("sample-name"),
+  sampleSize: $("sample-size"),
+  samplePlayer: $("sample-player"),
   consent: $("consent"),
   useSampleBtn: $("use-sample-btn"),
   validationResult: $("validation-result"),
@@ -33,6 +39,7 @@ const MAX_TEXT_CHARS = 2000;
 const visualizer = new BarVisualizer(els.bars);
 let recorder = null;
 let pendingFile = null; // File object chosen or recorded
+let sampleUrl = null;   // Object URL for preview & quick playback
 let lastJobKey = null;
 
 // ---------- helpers ----------
@@ -71,6 +78,35 @@ function updateGenerateEnabled() {
   els.generateBtn.disabled = !els.consent.checked || els.textInput.value.trim().length === 0;
 }
 
+function setPendingSample(file, sourceLabel) {
+  if (sampleUrl) {
+    URL.revokeObjectURL(sampleUrl);
+    sampleUrl = null;
+  }
+
+  pendingFile = file;
+  els.samplePlayer.pause();
+
+  if (!file) {
+    els.samplePreview.classList.add("hidden");
+    els.samplePlayer.removeAttribute("src");
+    els.quickPlayBtn.classList.add("hidden");
+    els.useSampleBtn.disabled = true;
+    return;
+  }
+
+  sampleUrl = URL.createObjectURL(file);
+  els.sampleSource.textContent = sourceLabel;
+  els.sampleName.textContent = file.name;
+  els.sampleSize.textContent = `${Math.max(1, Math.round(file.size / 1024))} KB`;
+  els.samplePlayer.src = sampleUrl;
+  els.samplePreview.classList.remove("hidden");
+
+  els.quickPlayBtn.textContent = "Play";
+  els.quickPlayBtn.classList.remove("hidden");
+  els.useSampleBtn.disabled = !els.consent.checked;
+}
+
 // ---------- step 1: sample ----------
 
 els.recordBtn.addEventListener("click", async () => {
@@ -79,6 +115,7 @@ els.recordBtn.addEventListener("click", async () => {
     return;
   }
   try {
+    els.samplePlayer.pause();
     recorder = new Recorder({
       seconds: SAMPLE_SECONDS,
       onTick: (remaining) => {
@@ -90,11 +127,11 @@ els.recordBtn.addEventListener("click", async () => {
         resetRecorderUi();
         if (blob) {
           const ext = blob.type.includes("mp4") ? "m4a" : "webm";
-          pendingFile = new File([blob], `recording.${ext}`, { type: blob.type });
-          els.useSampleBtn.disabled = !els.consent.checked;
+          const file = new File([blob], `recording.${ext}`, { type: blob.type });
+          setPendingSample(file, "Recorded");
           setResult(
             "pending",
-            `Recorded ${pendingFile.name} (${Math.round(blob.size / 1024)} KB). Tick consent and continue.`
+            `Recorded ${file.name}. Listen to it above, tick consent, then click Use this sample.`
           );
         }
         recorder = null;
@@ -111,6 +148,27 @@ els.recordBtn.addEventListener("click", async () => {
   }
 });
 
+els.quickPlayBtn.addEventListener("click", () => {
+  if (!sampleUrl) return;
+  if (els.samplePlayer.paused) {
+    els.samplePlayer.play().catch(() => {});
+  } else {
+    els.samplePlayer.pause();
+  }
+});
+
+els.samplePlayer.addEventListener("play", () => {
+  els.quickPlayBtn.textContent = "Pause";
+});
+
+els.samplePlayer.addEventListener("pause", () => {
+  els.quickPlayBtn.textContent = "Play";
+});
+
+els.samplePlayer.addEventListener("ended", () => {
+  els.quickPlayBtn.textContent = "Play";
+});
+
 function resetRecorderUi() {
   els.recordBtn.textContent = "Record";
   els.recordBtn.classList.remove("recording");
@@ -119,11 +177,10 @@ function resetRecorderUi() {
 }
 
 els.fileInput.addEventListener("change", () => {
-  pendingFile = els.fileInput.files[0] || null;
-  els.useSampleBtn.disabled = !pendingFile || !els.consent.checked;
-  if (pendingFile) {
-    setResult("pending", `Selected ${pendingFile.name} (${Math.round(pendingFile.size / 1024)} KB).`);
-  }
+  const file = els.fileInput.files[0] || null;
+  if (!file) return;
+  setPendingSample(file, "File");
+  setResult("pending", `Selected ${file.name}. Preview it above, tick consent, then click Use this sample.`);
 });
 
 els.consent.addEventListener("change", () => {

@@ -13,34 +13,46 @@
       <span id="api-status" class="status-dot" title="API status"></span>
     </header>
 
-    <!-- Step 1: voice sample -->
-    <section class="step" aria-labelledby="step1-title">
-      <h2 id="step1-title"><span class="step-num">1</span> Voice sample</h2>
-
-      <div class="record-row">
-        <button id="record-btn" class="btn primary">Record</button>
-        <span id="record-countdown" class="countdown" aria-live="polite"></span>
-        <canvas id="bars" width="260" height="44" aria-hidden="true"></canvas>
-      </div>
-
-      <div class="divider">or</div>
-
-      <label class="file-label" for="file-input">Upload audio / video</label>
-      <input id="file-input" type="file" accept="audio/*,video/*" />
-
-      <label class="consent">
-        <input id="consent" type="checkbox" />
-        This is my voice, or I have the speaker's permission.
-      </label>
-
-      <button id="use-sample-btn" class="btn" disabled>Use this sample</button>
-
-      <div id="validation-result" class="result" aria-live="polite"></div>
-      <label class="toggle">
-        <input id="speak-errors" type="checkbox" checked />
-        Speak error explanations aloud
-      </label>
-    </section>
+        <!-- Step 1: voice sample -->
+        <section class="step" aria-labelledby="step1-title">
+          <h2 id="step1-title"><span class="step-num">1</span> Voice sample</h2>
+    
+          <div class="record-row">
+            <button id="record-btn" class="btn primary">Record</button>
+            <button id="quick-play-btn" class="btn small hidden" type="button">Play</button>
+            <span id="record-countdown" class="countdown" aria-live="polite"></span>
+            <canvas id="bars" width="210" height="44" aria-hidden="true"></canvas>
+          </div>
+    
+          <div class="file-row">
+            <label class="file-picker btn small" for="file-input">Choose from PC</label>
+            <input id="file-input" class="sr-only" type="file" accept="audio/*,video/*" />
+            <span class="note">or record above</span>
+          </div>
+    
+          <div id="sample-preview" class="sample-preview hidden">
+            <div class="sample-meta">
+              <span id="sample-source" class="badge">Sample</span>
+              <span id="sample-name" class="sample-name"></span>
+              <span id="sample-size" class="sample-size"></span>
+            </div>
+            <audio id="sample-player" controls></audio>
+          </div>
+    
+          <label class="consent">
+            <input id="consent" type="checkbox" />
+            This is my voice, or I have the speaker's permission.
+          </label>
+    
+          <button id="use-sample-btn" class="btn" disabled>Use this sample</button>
+    
+          <div id="validation-result" class="result" aria-live="polite"></div>
+          <label class="toggle">
+            <input id="speak-errors" type="checkbox" checked />
+            Speak error explanations aloud
+          </label>
+        </section>
+    
 
     <!-- Step 2: text -->
     <section class="step" aria-labelledby="step2-title">
