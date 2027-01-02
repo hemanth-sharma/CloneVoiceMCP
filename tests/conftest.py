@@ -1,9 +1,17 @@
+import os
+
 import pytest
 from fastapi.testclient import TestClient
 
 from voicemcp.api.app import create_app
 from voicemcp.api.deps import build_container
 from voicemcp.config import Settings
+
+# Keep the suite hermetic: a developer's .env or exported VOICEMCP_* variables
+# must not switch on real adapters (ffmpeg, silero, pocket-tts) during tests.
+Settings.model_config["env_file"] = None
+for _name in [n for n in os.environ if n.upper().startswith("VOICEMCP_")]:
+    del os.environ[_name]
 
 
 @pytest.fixture()

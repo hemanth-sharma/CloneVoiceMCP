@@ -8,8 +8,6 @@ import wave
 from pathlib import Path
 from typing import Any
 
-import numpy as np
-
 from voicemcp.domain.models import AudioClip
 
 
@@ -42,6 +40,8 @@ class PocketTtsEngine:
         return self._voice_cache[resolved]
 
     def synthesize(self, text: str, sample_wav: Path) -> AudioClip:
+        import numpy as np  # only present with the [pocket] extra
+
         with self._lock:
             model = self._get_model()
             voice_state = self._get_voice_state(model, sample_wav)
